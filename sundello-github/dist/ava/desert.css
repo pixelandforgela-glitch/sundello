@@ -1,0 +1,38 @@
+/* Daylight Vegas: ivory, electric lettering, and vintage sign geometry. */
+body.hv2:where(.origin-page,.sundello-discover){--paper:#FFF9ED;--ink:#202845;--muted:#626477;--line:#DEDACC;--accent:#244FCD;background:var(--paper)}
+:where(.origin-page,.sundello-discover) .site-header,:where(.origin-page,.sundello-discover) .choice-bar{background:#FFF9ED;border-color:#DEDACC}
+:where(.origin-page,.sundello-discover) .site-header .brand,:where(.origin-page,.sundello-discover) .site-header summary,:where(.origin-page,.sundello-discover) .site-header .nav-cta,:where(.origin-page,.sundello-discover) .choice-bar p{color:#202845}
+:where(.origin-page,.sundello-discover) .site-header .brand img{filter:brightness(0) saturate(100%) invert(30%) sepia(93%) saturate(3000%) hue-rotate(220deg)}
+:where(.origin-page,.sundello-discover) .choice-bar [aria-current=page]{background:#244FCD;color:#fff;border-color:#244FCD}
+.vegas-hero{display:grid;grid-template-columns:1fr 1.15fr;gap:0 60px;text-align:left;background:#FFF9ED;color:#202845;padding:70px max(24px,5vw) 0;position:relative;overflow:hidden}
+.vegas-sign{grid-column:1;width:fit-content;justify-content:center;color:#202845;background:#FFE36A;border:0;border-radius:4px;padding:10px 16px;transform:rotate(-3deg);letter-spacing:.15em;box-shadow:4px 4px 0 #202845}
+.vegas-star{color:#202845;text-shadow:none}
+.vegas-wordmark{grid-column:1;font-size:clamp(68px,7.2vw,112px);color:#FFF9ED;-webkit-text-stroke:2px #2B64F6;text-shadow:0 0 1px #2B64F6,0 0 13px #2B64F640;letter-spacing:-.07em;margin:34px 0 24px;font-weight:500}
+.vegas-wordmark>span{color:#F57962;-webkit-text-stroke:0;text-shadow:none}
+body.hv2 .vegas-hero h1{grid-column:1;color:#202845;font-size:clamp(28px,3vw,44px);letter-spacing:-.045em;font-weight:500;line-height:1.16;max-width:18ch}
+.vegas-hero h1>span{color:#244FCD}
+.vegas-intro{grid-column:1;color:#626477;max-width:32ch;margin:24px 0;font-size:16px}
+.vegas-actions{grid-column:1;justify-content:flex-start;gap:14px 24px;margin:0 0 52px}
+body.hv2 .vegas-actions .button{background:#244FCD;color:#fff;border-radius:6px}
+body.hv2 .vegas-actions .button:hover{background:#1B3EAB;color:#fff}
+.vegas-secondary{color:#202845}
+.vegas-product{grid-column:2;grid-row:1/7;align-self:stretch;margin:0;width:100%;border:0;border-radius:180px 180px 16px 16px;box-shadow:none;background:#E7DEC7;min-height:620px}
+body.hv2 .vegas-product img{height:100%;min-height:620px;object-fit:cover;object-position:50% 50%}
+.vegas-product figcaption{padding:55px 24px 24px;background:linear-gradient(transparent,#202845C9)}
+.vegas-details{grid-column:1/-1;justify-content:space-around;gap:24px;border-top:1px solid #CFCABF;margin-top:54px;padding:28px 0 36px;color:#202845;font-size:32px}
+.vegas-details small{color:#626477;font-size:11px}
+.ava-journey{background:#FFE36A;border-top:1px solid #E2C54A}
+.ava-journey a:last-child{color:#202845}
+body.hv2 .origin-section .eyebrow{color:#244FCD}
+body.hv2 .origin-structure{background:#244FCD;border-radius:20px}
+body.hv2 .origin-structure .eyebrow,.origin-structure .origin-struct span{color:#fff}
+.ava-view-controls{background:#EAE6DB}
+.ava-view-controls button[aria-pressed=true]{background:#244FCD;color:#fff}
+body.hv2:where(.origin-page,.sundello-discover) .button-ink{background:#244FCD;color:#fff;border-radius:6px}
+body.hv2:where(.origin-page,.sundello-discover) .button-ink:hover{background:#1B3EAB}
+.origin-page .hv2-contact-box{background:#F2EDDF}
+.sundello-discover .hv2-tech{background:#202845}
+.sundello-discover .hv2-future-panel{background:#244FCD}
+.vegas-hero :focus-visible,.site-header :focus-visible{outline-color:#244FCD}
+@media(max-width:900px){.vegas-hero{gap:0 28px;padding-top:40px}.vegas-product,body.hv2 .vegas-product img{min-height:560px}.vegas-wordmark{font-size:72px}}
+@media(max-width:700px){.vegas-hero{display:flex;flex-direction:column;align-items:stretch;padding:32px 22px 0}.vegas-sign{align-self:flex-start;font-size:9px}.vegas-wordmark{font-size:82px;margin:30px 0 18px}body.hv2 .vegas-hero h1{font-size:34px;max-width:18ch}.vegas-intro{margin:20px 0}.vegas-actions{justify-content:flex-start;margin-bottom:32px}.vegas-product{min-height:0;border-radius:130px 130px 12px 12px}body.hv2 .vegas-product img{height:360px;min-height:0}.vegas-details{margin-top:30px;gap:12px;font-size:28px}.vegas-details small{font-size:9px}.origin-page .origin-structure{border-radius:0}}
