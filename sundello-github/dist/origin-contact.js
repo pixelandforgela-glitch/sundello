@@ -88,20 +88,23 @@
         shareLink: pack.share
       });
       if (!built.ok) {
-        openMailto(pack);
+        if (SundelloLead.previewRequested()) setStatus(built.message);
+        else openMailto(pack);
         releaseForm();
         return;
       }
-      return SundelloLead.post(built.body).then(function (result) {
+      return SundelloLead.post(built.body, "ava-quote").then(function (result) {
         if (result.ok) {
           showThanks();
           return;
         }
-        openMailto(pack);
+        if (SundelloLead.previewRequested()) setStatus(result.error === "too_long" ? "Shorten your note and try again." : "We could not confirm delivery. Retry or copy your inquiry.");
+        else openMailto(pack);
         releaseForm();
       });
     }).catch(function () {
-      openMailto(pack(null, readStorage(), fields));
+      if (SundelloLead.previewRequested()) setStatus("We could not confirm delivery. Retry or copy your inquiry.");
+      else openMailto(pack(null, readStorage(), fields));
       releaseForm();
     });
   }

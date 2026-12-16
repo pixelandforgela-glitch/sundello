@@ -1,12 +1,39 @@
 /* Shared Span settings. Leave SPAN_BUSINESS_ID empty until it should go live. */
 var SPAN_BUSINESS_ID = "2d5ff86e-c52d-4a91-bed8-a57ec815ed59";
 var SPAN_BASE = "https://span.scaffold.site";
+// SUN-01: empty preserves legacy behavior. A preview URL requires separate approval.
+var SUNDELLO_CRM_ENDPOINT = "";
+var SUNDELLO_CRM_PREVIEW_ORIGIN = "";
 
 var SundelloLead = (function () {
   var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var PHONE = /^[0-9+().\-\s]+$/;
 
+  var channels = ["ava-quote", "ava-customizer", "outpost-contact", "outpost-planner"];
+  var pending = Object.create(null);
+
+  function previewRequested() {
+    return Boolean(text(SUNDELLO_CRM_ENDPOINT).trim() || text(SUNDELLO_CRM_PREVIEW_ORIGIN).trim());
+  }
+
+  function previewUrl() {
+    if (!previewRequested()) return "";
+    try {
+      var url = new URL(SUNDELLO_CRM_ENDPOINT);
+      var page = new URL(location.href);
+      // This candidate is preview-only. Never switch the public website.
+      if (page.origin !== SUNDELLO_CRM_PREVIEW_ORIGIN || page.protocol !== "https:" ||
+          ["sundello.com", "www.sundello.com", "sundello.pages.dev"].indexOf(page.hostname) >= 0) return "";
+      if (url.protocol !== "https:" || url.username || url.password ||
+          url.pathname !== "/inquiries" || url.search || url.hash ||
+          url.hostname === "sundello.com" || url.hostname === "www.sundello.com" ||
+          url.hostname === "app.scaffold.site") return "";
+      return url.href;
+    } catch (error) { return ""; }
+  }
+
   function enabled() {
+    if (previewRequested()) return true;
     return typeof SPAN_BUSINESS_ID === "string" && SPAN_BUSINESS_ID.trim() !== "";
   }
 
@@ -28,6 +55,7 @@ var SundelloLead = (function () {
     if (phone && (phone.length < 7 || phone.length > 40 || !PHONE.test(phone) || !/\d/.test(phone))) {
       return { field: "phone", message: "Enter a phone number of 7 to 40 characters, with at least one digit. Digits, spaces, and + ( ) . - are fine." };
     }
+    if (previewRequested() && phone && phone.replace(/\D/g, "").length < 7) return { field: "phone", message: "Enter a phone number with at least 7 digits." };
     if (!email && !phone) return { field: "email", message: "Add an email or a phone number." };
     if (!/^[A-Za-z0-9 \-]{3,12}$/.test(zip)) {
       return { field: "zip", message: "Enter a ZIP of 3 to 12 letters, digits, spaces, or hyphens." };
@@ -55,6 +83,20 @@ var SundelloLead = (function () {
     return "";
   }
 
+  // Strip query parameters (including tracking tokens); keep the configuration fragment.
+  // Never cut a configuration link into an invalid partial state.
+  function previewShare(value) {
+    var raw = text(value).trim();
+    if (!raw) return "";
+    try {
+      var url = new URL(raw);
+      url.search = "";
+      if (url.protocol !== "https:" || url.origin !== location.origin ||
+          url.username || url.password || url.href.length > 1200) return "";
+      return url.href;
+    } catch (error) { return ""; }
+  }
+
   function utf8Length(value) {
     if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(value).length;
     return unescape(encodeURIComponent(value)).length;
@@ -78,9 +120,18 @@ var SundelloLead = (function () {
       roof: clip(fields.roof, 120),
       layout: clip(fields.layout, 120),
       finishes: clip(fields.finishes, 120),
-      shareLink: fitShare(fields.shareLink),
+      shareLink: previewRequested() ? previewShare(fields.shareLink) : fitShare(fields.shareLink),
       company: text(fields.company)
     };
+    // Do not silently shorten preview inquiries. The existing CRM details limit
+    // is checked by the connector; the customer can shorten their note and retry.
+    if (previewRequested()) {
+      if ((text(fields.shareLink).trim() && !payload.shareLink) ||
+          utf8Length(JSON.stringify(payload)) > 7800) {
+        return { ok: false, field: "notes", message: "Shorten your note or configuration and try again." };
+      }
+      return { ok: true, body: payload };
+    }
     var guard = 0;
     while (utf8Length(JSON.stringify(payload)) > 8000 && guard < 9000) {
       guard += 1;
@@ -100,7 +151,42 @@ var SundelloLead = (function () {
     return { ok: true, body: payload };
   }
 
-  function post(payload) {
+  function postPreview(payload, channel) {
+    var url = previewUrl();
+    if (!url || typeof fetch !== "function" || channels.indexOf(channel) < 0 || typeof crypto === "undefined" ||
+        typeof crypto.randomUUID !== "function") return Promise.resolve({ ok: false });
+    var signature = JSON.stringify(payload);
+    var item = pending[channel];
+    // Keep the UUID for an unchanged retry after an uncertain response. Never
+    // store contact data or the UUID in cookies or persistent browser storage.
+    if (!item || item.signature !== signature) {
+      item = { signature: signature, id: crypto.randomUUID() };
+      pending[channel] = item;
+    }
+    if (item.request) return item.request;
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 15000);
+    item.request = fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "omit", redirect: "error", signal: controller.signal,
+      body: JSON.stringify({ channel: channel, submissionId: item.id, payload: payload })
+    }).then(function (response) {
+      return response.json().then(function (data) {
+        if ([200, 201, 202].indexOf(response.status) >= 0 && data && data.ok === true) {
+          if (pending[channel] === item) delete pending[channel];
+          return { ok: true };
+        }
+        return { ok: false, error: (response.status === 422 || response.status === 413) && data && data.error === "too_long" ? "too_long" : "retry" };
+      });
+    }).catch(function () { return { ok: false, error: "retry" }; }).finally(function () {
+      clearTimeout(timer);
+      item.request = null;
+    });
+    return item.request;
+  }
+
+  function post(payload, channel) {
+    if (previewRequested()) return postPreview(payload, channel);
     if (!enabled() || typeof fetch !== "function") return Promise.resolve({ ok: false });
     var base = text(SPAN_BASE).replace(/\/$/, "") || "https://span.scaffold.site";
     var url = base + "/api/widget/intake?businessId=" + encodeURIComponent(SPAN_BUSINESS_ID.trim());
@@ -125,6 +211,7 @@ var SundelloLead = (function () {
 
   return {
     enabled: enabled,
+    previewRequested: previewRequested,
     problems: problems,
     finishes: finishes,
     body: body,
