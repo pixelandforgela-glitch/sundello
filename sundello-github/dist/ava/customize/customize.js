@@ -547,16 +547,18 @@
     if (button) button.disabled = true;
     const built = SundelloLead.body(leadInput(fields));
     if (!built.ok) {
-      openMailto(fields);
+      if (SundelloLead.previewRequested()) setStatus(built.message);
+      else openMailto(fields);
       releaseForm(form);
       return;
     }
-    SundelloLead.post(built.body).then(function (result) {
+    SundelloLead.post(built.body, "ava-customizer").then(function (result) {
       if (result.ok) {
         showThanks(form);
         return;
       }
-      openMailto(fields);
+      if (SundelloLead.previewRequested()) setStatus(result.error === "too_long" ? "Shorten your note and try again." : "We could not confirm delivery. Retry or copy your inquiry.");
+      else openMailto(fields);
       releaseForm(form);
     });
   }

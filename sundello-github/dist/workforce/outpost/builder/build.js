@@ -323,7 +323,7 @@ function inquiry() {
   const main = Object.entries(t.byProduct).sort((x, y) => y[1] - x[1])[0];
   return {
     name: st.contact.name, email: st.contact.email, phone: st.contact.phone, zip: (a.zip || '').trim(),
-    notes: lines.join('\n').slice(0, 2000),
+    notes: window.SundelloLead && window.SundelloLead.previewRequested() ? lines.join('\n') : lines.join('\n').slice(0, 2000),
     collection: main ? P[main[0]].name : 'Outpost',
     layout: `${layoutName()} · ${t.units} units`.slice(0, 120),
     roof: `Flat roof · ${nm(O.package, st.pkg)} package`.slice(0, 120),
@@ -334,6 +334,7 @@ function inquiry() {
 }
 async function submit() {
   const msg = $('#sb-msg'), btn = $('#sb-submit');
+  if (btn.disabled) return;
   const fields = inquiry();
   const L = window.SundelloLead;
   if (!fields.zip) { msg.textContent = 'Add the project ZIP on the first step.'; return; }
@@ -341,12 +342,13 @@ async function submit() {
     const b = L.body(fields);
     if (!b.ok) { msg.textContent = b.message; return; }
     btn.disabled = true; msg.textContent = 'Sending…';
-    const res = await L.post(b.body);
+    const res = await L.post(b.body, "outpost-planner");
     btn.disabled = false;
     if (res.ok) { msg.textContent = 'Thanks - we have your project and will be in touch.'; btn.textContent = 'Sent'; btn.disabled = true; return; }
+    if (L.previewRequested() && res.error === "too_long") { msg.textContent = "Shorten your project note and try again."; return; }
   }
   msg.replaceChildren('We could not send this from here. Copy your project and send it to us: ',
-    el('button', { type: 'button', class: 'sb-link', onclick: () => navigator.clipboard && navigator.clipboard.writeText(fields.notes), text: 'Copy project' }));
+    el('button', { type: 'button', class: 'sb-link', onclick: () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(fields, null, 2)), text: 'Copy project' }));
   const pre = el('pre', { class: 'sb-payload', text: JSON.stringify(fields, null, 2) });
   msg.after(pre);
 }

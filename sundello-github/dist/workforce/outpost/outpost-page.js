@@ -85,13 +85,14 @@
     if (!built.ok) { setStatus(built.message); return; }
     if (form.dataset.sending === '1') return;
     form.dataset.sending = '1'; send.disabled = true; setStatus('Sending…');
-    L.post(built.body).then(function (res) {
+    L.post(built.body, "outpost-contact").then(function (res) {
       form.dataset.sending = ''; send.disabled = false;
       if (res.ok) {
         form.innerHTML = '<p class="op-status op-wide" role="status">Thanks, ' + f.name.replace(/[<>&"]/g, '') + '. We have your note and will be in touch.</p>';
         return;
       }
-      fallback(f);
+      if (L.previewRequested() && res.error === "too_long") setStatus("Shorten your project note and try again.");
+      else fallback(f);
     });
   });
 })();
